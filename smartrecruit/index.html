@@ -1,0 +1,3281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RecruitRise - Enterprise Hiring Platform</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background-color: #f8fafc;
+      color: #334155;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .sidebar {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+    }
+
+    .status-applied { background-color: #e2e8f0; color: #475569; }
+    .status-screening { background-color: #dbeafe; color: #1e40af; }
+    .status-interview { background-color: #fef3c7; color: #92400e; }
+    .status-offer { background-color: #dcfce7; color: #166534; }
+    .status-hired { background-color: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+
+    .drag-over {
+      border: 2px dashed #3b82f6 !important;
+      background: rgba(59, 130, 246, 0.05) !important;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.5s ease-in;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide-in {
+      animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+      from { transform: translateX(-10px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 3px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    .application-form {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .progress-bar {
+      transition: width 0.8s ease-in-out;
+    }
+
+    .bulk-actions-bar {
+      background: linear-gradient(90deg, #3b82f6, #1d4ed8);
+    }
+
+    .pipeline-stage {
+      transition: all 0.3s ease;
+    }
+
+    .pipeline-stage:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+
+    .candidate-card {
+      transition: all 0.2s ease;
+    }
+
+    .candidate-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .ai-score-high { background: linear-gradient(135deg, #10b981, #059669); }
+    .ai-score-medium { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .ai-score-low { background: linear-gradient(135deg, #ef4444, #dc2626); }
+
+    /* Assessment Styles */
+    .code-editor {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .video-container {
+      background: #1e293b;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .whiteboard {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+
+    .assessment-card {
+      transition: all 0.3s ease;
+    }
+
+    .assessment-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Mobile responsiveness */
+    @media (max-width: 768px) {
+      .sidebar {
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+      }
+      
+      .sidebar.mobile-open {
+        transform: translateX(0);
+      }
+      
+      .mobile-menu-btn {
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // ========== ENHANCED AI SERVICE ==========
+    class AIService {
+      static async parseResume(text) {
+        await new Promise(resolve => setTimeout(resolve, 800));
+        
+        const emailMatch = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+        const phoneMatch = text.match(/\+?\d[\d\s\-()]{7,}\d/);
+        const linkedinMatch = text.match(/(linkedin\.com\/in\/[a-zA-Z0-9-]+)/i);
+        const githubMatch = text.match(/(github\.com\/[a-zA-Z0-9-]+)/i);
+        
+        const skillPool = {
+          frontend: ['react', 'vue', 'angular', 'typescript', 'javascript', 'html', 'css', 'tailwind'],
+          backend: ['node', 'python', 'java', 'spring', 'sql', 'mongodb', 'postgresql'],
+          devops: ['aws', 'docker', 'kubernetes', 'terraform', 'jenkins'],
+          tools: ['git', 'figma', 'jest', 'cypress']
+        };
+        
+        const skills = [];
+        const lower = text.toLowerCase();
+        
+        Object.entries(skillPool).forEach(([category, techs]) => {
+          techs.forEach(tech => {
+            if (lower.includes(tech)) {
+              skills.push({ name: tech, category });
+            }
+          });
+        });
+        
+        const expMatch = text.match(/(\d+)\s*(?:years?|yrs?)/i);
+        const yearsExp = expMatch ? parseInt(expMatch[1]) : 1;
+        
+        const education = [];
+        if (lower.match(/bachelor|b\.?s?\.?c?|b\.?tech/i)) education.push('Bachelor');
+        if (lower.match(/master|m\.?s?\.?c?|m\.?tech/i)) education.push('Master');
+        if (lower.match(/phd|doctorate/i)) education.push('PhD');
+        
+        return {
+          name: (text.split('\n')[0]?.replace(/[^a-zA-Z\s]/g, '') || 'Unknown Candidate').trim().slice(0, 50),
+          email: emailMatch ? emailMatch[0] : '',
+          phone: phoneMatch ? phoneMatch[0] : '',
+          linkedin: linkedinMatch ? linkedinMatch[0] : '',
+          github: githubMatch ? githubMatch[0] : '',
+          skills: skills.slice(0, 8),
+          experience: yearsExp,
+          education: education.length > 0 ? education : ['Not Specified'],
+          summary: text.slice(0, 300) + (text.length > 300 ? '...' : ''),
+          resumeText: text
+        };
+      }
+
+      static async screenCandidate(candidate, job) {
+        await new Promise(resolve => setTimeout(resolve, 1200));
+        
+        let score = 40;
+        const explanations = [];
+        const strengths = [];
+        const improvements = [];
+        
+        const jobSkills = job.requirements || [];
+        const candidateSkillNames = candidate.skills.map(s => s.name);
+        const matchingSkills = candidateSkillNames.filter(skill => 
+          jobSkills.some(jobSkill => jobSkill.toLowerCase().includes(skill.toLowerCase()))
+        );
+        
+        score += matchingSkills.length * 7;
+        if (matchingSkills.length > 0) {
+          explanations.push(`${matchingSkills.length} matching skills: ${matchingSkills.join(', ')}`);
+          strengths.push(...matchingSkills.slice(0, 3));
+        } else {
+          explanations.push('No direct skill matches');
+        }
+        
+        // Experience matching
+        if (candidate.experience >= job.minExperience) {
+          score += 15;
+          explanations.push(`Meets experience requirement (${candidate.experience} years)`);
+          strengths.push('Adequate experience');
+        } else {
+          improvements.push(`Needs more experience (currently ${candidate.experience} years, requires ${job.minExperience})`);
+        }
+        
+        // Education bonus
+        if (candidate.education?.some(edu => edu !== 'Not Specified')) {
+          score += 10;
+          explanations.push(`Education: ${candidate.education.join(', ')}`);
+          strengths.push('Relevant education');
+        }
+        
+        // Contact completeness
+        if (!candidate.email) improvements.push('Missing email address');
+        if (!candidate.phone) improvements.push('Missing phone number');
+        if (candidate.linkedin) strengths.push('LinkedIn profile available');
+        if (candidate.github) strengths.push('GitHub profile available');
+        
+        score = Math.min(95, Math.max(20, score));
+        
+        return { 
+          score, 
+          status: score >= 80 ? 'Highly Recommended' : score >= 60 ? 'Recommended' : 'Needs Review',
+          explanations,
+          strengths,
+          improvements,
+          timestamp: new Date().toISOString()
+        };
+      }
+
+      // Assessment AI Features
+      static async evaluateCode(code, language, testCases) {
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        // Simulate code evaluation
+        const passedCases = Math.floor(Math.random() * testCases.length);
+        const qualityScore = Math.floor(Math.random() * 40) + 60; // 60-100
+        
+        return {
+          passed: passedCases,
+          total: testCases.length,
+          score: (passedCases / testCases.length) * 100,
+          quality: qualityScore,
+          feedback: [
+            "Code is well-structured and readable",
+            "Good use of functions and modularity",
+            "Could improve error handling",
+            "Consider edge cases for better robustness"
+          ],
+          executionTime: (Math.random() * 500 + 100).toFixed(2) + "ms"
+        };
+      }
+
+      static async analyzeBehavioralResponse(response) {
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        
+        return {
+          communicationScore: Math.floor(Math.random() * 30) + 70,
+          confidenceScore: Math.floor(Math.random() * 30) + 70,
+          clarityScore: Math.floor(Math.random() * 30) + 70,
+          keywords: ["leadership", "teamwork", "problem-solving"],
+          sentiment: "positive",
+          recommendations: [
+            "Provide more specific examples",
+            "Structure responses using STAR method",
+            "Show more enthusiasm"
+          ]
+        };
+      }
+
+      static async proctorAnalysis(videoData) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        return {
+          integrityScore: 95,
+          flags: [],
+          attentionScore: 88,
+          recommendations: ["Good test integrity maintained"]
+        };
+      }
+    }
+
+    // ========== UTILITY FUNCTIONS ==========
+    function generateId(prefix = '') {
+      return prefix + Math.random().toString(36).slice(2, 10);
+    }
+
+    function formatDate(dateString) {
+      return new Date(dateString).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      });
+    }
+
+    // ========== ENHANCED SAMPLE DATA ==========
+    const createSampleData = () => {
+      const jobs = [
+        {
+          id: 'job_001',
+          title: 'Senior Frontend Engineer',
+          department: 'Engineering',
+          type: 'Full-time',
+          level: 'Senior',
+          location: 'San Francisco, CA',
+          remote: true,
+          salary: '$140,000 - $180,000',
+          description: 'We are looking for an experienced Frontend Engineer to join our product team. You will be responsible for building and maintaining our customer-facing applications using modern technologies.',
+          requirements: ['react', 'typescript', 'javascript', 'html', 'css', 'tailwind'],
+          minExperience: 5,
+          status: 'active',
+          created: '2024-01-15',
+          hiringManager: 'Sarah Wilson',
+          applicants: 24,
+          interviews: 8,
+          source: 'LinkedIn',
+          pipeline: ['applied', 'screening', 'interview', 'offer', 'hired'],
+          assessments: ['coding_challenge', 'system_design', 'cultural_fit']
+        },
+        {
+          id: 'job_002',
+          title: 'Product Manager',
+          department: 'Product',
+          type: 'Full-time',
+          level: 'Mid-level',
+          location: 'New York, NY',
+          remote: false,
+          salary: '$120,000 - $150,000',
+          description: 'Join our product team to drive the development of new features and improvements. Work closely with engineering and design teams.',
+          requirements: ['product management', 'agile', 'user research', 'analytics'],
+          minExperience: 3,
+          status: 'active',
+          created: '2024-01-20',
+          hiringManager: 'Michael Chen',
+          applicants: 18,
+          interviews: 6,
+          source: 'Company Website',
+          pipeline: ['applied', 'screening', 'interview', 'offer', 'hired'],
+          assessments: ['product_case', 'stakeholder_management', 'cultural_fit']
+        },
+        {
+          id: 'job_003',
+          title: 'DevOps Engineer',
+          department: 'Engineering',
+          type: 'Full-time',
+          level: 'Mid-level',
+          location: 'Remote',
+          remote: true,
+          salary: '$130,000 - $160,000',
+          description: 'Build and maintain our cloud infrastructure and CI/CD pipelines. Ensure system reliability and performance.',
+          requirements: ['aws', 'docker', 'kubernetes', 'terraform', 'ci/cd'],
+          minExperience: 4,
+          status: 'active',
+          created: '2024-01-25',
+          hiringManager: 'David Kim',
+          applicants: 32,
+          interviews: 12,
+          source: 'Referral',
+          pipeline: ['applied', 'screening', 'interview', 'offer', 'hired'],
+          assessments: ['infrastructure_design', 'troubleshooting', 'coding_challenge']
+        },
+        {
+          id: 'job_004',
+          title: 'UX Designer',
+          department: 'Design',
+          type: 'Full-time',
+          level: 'Senior',
+          location: 'Austin, TX',
+          remote: true,
+          salary: '$110,000 - $140,000',
+          description: 'Create exceptional user experiences for our products. Work closely with product and engineering teams.',
+          requirements: ['figma', 'user research', 'prototyping', 'design systems'],
+          minExperience: 5,
+          status: 'active',
+          created: '2024-02-01',
+          hiringManager: 'Emma Rodriguez',
+          applicants: 15,
+          interviews: 5,
+          source: 'LinkedIn',
+          pipeline: ['applied', 'screening', 'interview', 'offer', 'hired'],
+          assessments: ['design_challenge', 'portfolio_review', 'cultural_fit']
+        }
+      ];
+
+      const candidates = [
+        {
+          id: 'cand_001',
+          jobId: 'job_001',
+          name: 'Jennifer Parker',
+          email: 'j.parker@email.com',
+          phone: '+1 (555) 123-4567',
+          linkedin: 'linkedin.com/in/jenniferparker',
+          github: 'github.com/jparker',
+          experience: 6,
+          education: ['Bachelor in Computer Science'],
+          skills: [
+            { name: 'react', category: 'frontend' },
+            { name: 'typescript', category: 'frontend' },
+            { name: 'javascript', category: 'frontend' },
+            { name: 'html', category: 'frontend' },
+            { name: 'css', category: 'frontend' },
+            { name: 'node', category: 'backend' },
+            { name: 'aws', category: 'devops' }
+          ],
+          summary: 'Senior frontend developer with 6 years of experience building scalable web applications. Strong background in React ecosystem and modern JavaScript.',
+          status: 'interview',
+          applied: '2024-01-28',
+          source: 'LinkedIn',
+          screenings: [{
+            score: 87,
+            status: 'Highly Recommended',
+            explanations: ['5 matching skills: react, typescript, javascript, html, css', 'Meets experience requirement (6 years)', 'Education: Bachelor in Computer Science'],
+            strengths: ['react', 'typescript', 'javascript', 'Adequate experience', 'Relevant education', 'LinkedIn profile available', 'GitHub profile available'],
+            improvements: [],
+            timestamp: '2024-01-28'
+          }],
+          notes: [
+            { id: 'note_001', author: 'Sarah Wilson', text: 'Strong technical background. Good culture fit.', timestamp: '2024-01-29' },
+            { id: 'note_002', author: 'Technical Team', text: 'Passed technical screening with excellent results.', timestamp: '2024-01-30' }
+          ],
+          interviews: [
+            { 
+              id: 'int_001', 
+              type: 'Technical Screen', 
+              date: '2024-02-05', 
+              interviewer: 'Technical Team', 
+              status: 'Completed', 
+              feedback: 'Excellent problem-solving skills',
+              duration: '45 minutes',
+              rating: 4.5
+            },
+            { 
+              id: 'int_002', 
+              type: 'System Design', 
+              date: '2024-02-12', 
+              interviewer: 'Sarah Wilson', 
+              status: 'Scheduled',
+              duration: '60 minutes'
+            }
+          ],
+          assessments: [
+            {
+              id: 'assess_001',
+              type: 'coding_challenge',
+              title: 'Frontend Coding Challenge',
+              status: 'completed',
+              score: 92,
+              completed: '2024-01-29',
+              duration: '45 minutes'
+            }
+          ],
+          documents: [
+            { id: 'doc_001', name: 'resume.pdf', type: 'resume', uploaded: '2024-01-28' },
+            { id: 'doc_002', name: 'cover_letter.pdf', type: 'cover_letter', uploaded: '2024-01-28' }
+          ],
+          tags: ['High Potential', 'Technical Expert'],
+          lastActivity: '2024-01-30'
+        },
+        {
+          id: 'cand_002',
+          jobId: 'job_001',
+          name: 'Alex Rodriguez',
+          email: 'alex.rodriguez@email.com',
+          phone: '+1 (555) 987-6543',
+          experience: 4,
+          education: ['Master in Software Engineering'],
+          skills: [
+            { name: 'react', category: 'frontend' },
+            { name: 'javascript', category: 'frontend' },
+            { name: 'vue', category: 'frontend' },
+            { name: 'python', category: 'backend' }
+          ],
+          summary: 'Full-stack developer with 4 years of experience. Strong problem-solving skills and quick learner.',
+          status: 'screening',
+          applied: '2024-01-29',
+          source: 'Company Website',
+          screenings: [{
+            score: 72,
+            status: 'Recommended',
+            explanations: ['3 matching skills: react, javascript, vue', 'Meets experience requirement (4 years)', 'Education: Master in Software Engineering'],
+            strengths: ['react', 'javascript', 'vue', 'Adequate experience', 'Relevant education'],
+            improvements: ['Missing LinkedIn profile', 'Missing GitHub profile'],
+            timestamp: '2024-01-29'
+          }],
+          notes: [],
+          interviews: [],
+          assessments: [
+            {
+              id: 'assess_002',
+              type: 'coding_challenge',
+              title: 'Frontend Coding Challenge',
+              status: 'in_progress',
+              score: null,
+              started: '2024-01-30'
+            }
+          ],
+          documents: [
+            { id: 'doc_003', name: 'alex_resume.pdf', type: 'resume', uploaded: '2024-01-29' }
+          ],
+          tags: [],
+          lastActivity: '2024-01-30'
+        },
+        {
+          id: 'cand_003',
+          jobId: 'job_002',
+          name: 'Maria Garcia',
+          email: 'maria.garcia@email.com',
+          phone: '+1 (555) 456-7890',
+          linkedin: 'linkedin.com/in/mariagarcia',
+          experience: 5,
+          education: ['MBA', 'Bachelor in Business'],
+          skills: [
+            { name: 'product strategy', category: 'product' },
+            { name: 'user research', category: 'product' },
+            { name: 'data analysis', category: 'analytics' },
+            { name: 'agile', category: 'methodology' }
+          ],
+          summary: 'Product Manager with 5 years of experience in SaaS products. Strong background in user research and data-driven decision making.',
+          status: 'interview',
+          applied: '2024-01-25',
+          source: 'LinkedIn',
+          screenings: [{
+            score: 85,
+            status: 'Highly Recommended',
+            explanations: ['Strong product management experience', 'Excellent educational background', 'Relevant industry experience'],
+            strengths: ['Product strategy', 'User research', 'Data analysis'],
+            improvements: [],
+            timestamp: '2024-01-26'
+          }],
+          notes: [
+            { id: 'note_003', author: 'Michael Chen', text: 'Impressive portfolio and case studies.', timestamp: '2024-01-27' }
+          ],
+          interviews: [
+            { 
+              id: 'int_003', 
+              type: 'Product Case Study', 
+              date: '2024-02-08', 
+              interviewer: 'Michael Chen', 
+              status: 'Completed', 
+              feedback: 'Excellent strategic thinking',
+              duration: '60 minutes',
+              rating: 4.8
+            }
+          ],
+          assessments: [
+            {
+              id: 'assess_003',
+              type: 'product_case',
+              title: 'Product Strategy Exercise',
+              status: 'completed',
+              score: 88,
+              completed: '2024-01-28',
+              duration: '90 minutes'
+            }
+          ],
+          documents: [
+            { id: 'doc_004', name: 'maria_resume.pdf', type: 'resume', uploaded: '2024-01-25' },
+            { id: 'doc_005', name: 'portfolio.pdf', type: 'portfolio', uploaded: '2024-01-25' }
+          ],
+          tags: ['Strategic Thinker'],
+          lastActivity: '2024-01-28'
+        },
+        {
+          id: 'cand_004',
+          jobId: 'job_003',
+          name: 'James Wilson',
+          email: 'james.wilson@email.com',
+          phone: '+1 (555) 234-5678',
+          github: 'github.com/jwilson',
+          experience: 6,
+          education: ['Bachelor in Computer Science'],
+          skills: [
+            { name: 'aws', category: 'devops' },
+            { name: 'docker', category: 'devops' },
+            { name: 'kubernetes', category: 'devops' },
+            { name: 'terraform', category: 'devops' },
+            { name: 'python', category: 'backend' }
+          ],
+          summary: 'DevOps Engineer with 6 years of experience in cloud infrastructure and automation. Strong background in AWS and containerization.',
+          status: 'screening',
+          applied: '2024-01-30',
+          source: 'Referral',
+          screenings: [{
+            score: 78,
+            status: 'Recommended',
+            explanations: ['4 matching skills: aws, docker, kubernetes, terraform', 'Meets experience requirement (6 years)', 'Strong technical background'],
+            strengths: ['AWS expertise', 'Containerization', 'Infrastructure as Code'],
+            improvements: ['Could improve documentation skills'],
+            timestamp: '2024-01-31'
+          }],
+          notes: [],
+          interviews: [],
+          assessments: [
+            {
+              id: 'assess_004',
+              type: 'infrastructure_design',
+              title: 'System Architecture Challenge',
+              status: 'assigned',
+              score: null
+            }
+          ],
+          documents: [
+            { id: 'doc_006', name: 'james_resume.pdf', type: 'resume', uploaded: '2024-01-30' }
+          ],
+          tags: ['Infrastructure Expert'],
+          lastActivity: '2024-01-31'
+        }
+      ];
+
+      const interviews = [
+        {
+          id: 'int_001',
+          candidateId: 'cand_001',
+          candidateName: 'Jennifer Parker',
+          jobId: 'job_001',
+          jobTitle: 'Senior Frontend Engineer',
+          type: 'Technical Screen',
+          date: '2024-02-05T14:00:00',
+          duration: 45,
+          interviewer: 'Technical Team',
+          status: 'completed',
+          rating: 4.5,
+          feedback: 'Excellent problem-solving skills and deep knowledge of React ecosystem.',
+          recording: 'https://example.com/recording_001',
+          notes: 'Strong candidate with great communication skills.'
+        },
+        {
+          id: 'int_002',
+          candidateId: 'cand_001',
+          candidateName: 'Jennifer Parker',
+          jobId: 'job_001',
+          jobTitle: 'Senior Frontend Engineer',
+          type: 'System Design',
+          date: '2024-02-12T15:00:00',
+          duration: 60,
+          interviewer: 'Sarah Wilson',
+          status: 'scheduled',
+          rating: null,
+          feedback: null
+        },
+        {
+          id: 'int_003',
+          candidateId: 'cand_003',
+          candidateName: 'Maria Garcia',
+          jobId: 'job_002',
+          jobTitle: 'Product Manager',
+          type: 'Product Case Study',
+          date: '2024-02-08T10:00:00',
+          duration: 60,
+          interviewer: 'Michael Chen',
+          status: 'completed',
+          rating: 4.8,
+          feedback: 'Excellent strategic thinking and user-centric approach.',
+          recording: 'https://example.com/recording_002',
+          notes: 'Very impressive portfolio and case studies.'
+        },
+        {
+          id: 'int_004',
+          candidateId: 'cand_004',
+          candidateName: 'James Wilson',
+          jobId: 'job_003',
+          jobTitle: 'DevOps Engineer',
+          type: 'Technical Interview',
+          date: '2024-02-15T11:00:00',
+          duration: 60,
+          interviewer: 'David Kim',
+          status: 'scheduled',
+          rating: null,
+          feedback: null
+        }
+      ];
+
+      const assessments = [
+        {
+          id: 'assess_001',
+          candidateId: 'cand_001',
+          type: 'coding_challenge',
+          title: 'Frontend Coding Challenge',
+          description: 'Build a responsive React component with state management',
+          language: 'javascript',
+          duration: 60,
+          status: 'completed',
+          score: 92,
+          code: `function App() {
+  const [count, setCount] = useState(0);
+  
+  return (
+    <div className="counter">
+      <h1>Counter: {count}</h1>
+      <button onClick={() => setCount(count + 1)}>
+        Increment
+      </button>
+    </div>
+  );
+}`,
+          testCases: [
+            { input: '', expected: 'Counter: 0', passed: true },
+            { input: 'click', expected: 'Counter: 1', passed: true }
+          ],
+          feedback: 'Excellent code structure and React knowledge',
+          completedAt: '2024-01-29T15:30:00'
+        },
+        {
+          id: 'assess_002',
+          candidateId: 'cand_002',
+          type: 'coding_challenge',
+          title: 'Frontend Coding Challenge',
+          description: 'Build a responsive React component with state management',
+          language: 'javascript',
+          duration: 60,
+          status: 'in_progress',
+          score: null,
+          startedAt: '2024-01-30T10:00:00'
+        },
+        {
+          id: 'assess_003',
+          candidateId: 'cand_003',
+          type: 'product_case',
+          title: 'Product Strategy Exercise',
+          description: 'Design a product strategy for a new feature',
+          duration: 90,
+          status: 'completed',
+          score: 88,
+          response: `## Product Strategy: New Dashboard Feature
+
+### Problem Statement
+Users need better visibility into their data analytics...
+
+### Proposed Solution
+1. Interactive data visualization
+2. Customizable widgets
+3. Real-time updates
+4. Export functionality
+
+### Success Metrics
+- User engagement
+- Time spent in dashboard
+- Feature adoption rate`,
+          feedback: 'Strong strategic thinking and user-centric approach',
+          completedAt: '2024-01-28T14:45:00'
+        }
+      ];
+
+      const emailTemplates = [
+        {
+          id: 'template_001',
+          name: 'Interview Invitation',
+          subject: 'Interview Invitation - {{company_name}}',
+          body: `Dear {{candidate_name}},
+
+Thank you for your interest in the {{job_title}} position at {{company_name}}. We were impressed with your background and would like to invite you for an interview.
+
+Date: {{interview_date}}
+Time: {{interview_time}}
+Location: {{interview_location}}
+
+Please let us know if this time works for you.
+
+Best regards,
+{{company_name}} Team`
+        },
+        {
+          id: 'template_002',
+          name: 'Offer Letter',
+          subject: 'Job Offer - {{company_name}}',
+          body: `Dear {{candidate_name}},
+
+We are delighted to offer you the position of {{job_title}} at {{company_name}}. We were very impressed with your qualifications and believe you will be a valuable addition to our team.
+
+Position: {{job_title}}
+Start Date: {{start_date}}
+Salary: {{salary}}
+Location: {{location}}
+
+Please review this offer and let us know your decision by {{response_date}}.
+
+Welcome to the team!
+
+Best regards,
+{{company_name}}`
+        }
+      ];
+
+      const users = [
+        {
+          id: 'user_001',
+          name: 'John Doe',
+          email: 'john.doe@company.com',
+          role: 'admin',
+          avatar: 'JD',
+          permissions: ['all']
+        },
+        {
+          id: 'user_002',
+          name: 'Sarah Wilson',
+          email: 'sarah.wilson@company.com',
+          role: 'hiring_manager',
+          avatar: 'SW',
+          permissions: ['view_candidates', 'edit_candidates', 'schedule_interviews']
+        },
+        {
+          id: 'user_003',
+          name: 'Michael Chen',
+          email: 'michael.chen@company.com',
+          role: 'recruiter',
+          avatar: 'MC',
+          permissions: ['view_candidates', 'add_candidates', 'screen_candidates']
+        }
+      ];
+
+      const settings = {
+        companyName: 'RecruitRise',
+        branding: {
+          primaryColor: '#3b82f6',
+          logo: 'RR',
+          favicon: ''
+        },
+        pipelineStages: [
+          { id: 'applied', name: 'Applied', color: 'gray' },
+          { id: 'screening', name: 'Screening', color: 'blue' },
+          { id: 'interview', name: 'Interview', color: 'yellow' },
+          { id: 'offer', name: 'Offer', color: 'purple' },
+          { id: 'hired', name: 'Hired', color: 'green' }
+        ],
+        emailIntegration: {
+          enabled: true,
+          provider: 'smtp',
+          fromEmail: 'noreply@recruitrise.com'
+        },
+        calendarIntegration: {
+          enabled: true,
+          provider: 'google'
+        },
+        aiFeatures: {
+          resumeScreening: true,
+          candidateScoring: true,
+          predictiveAnalytics: false
+        }
+      };
+
+      return { jobs, candidates, interviews, assessments, emailTemplates, users, settings };
+    };
+
+    // ========== LIVE CODING ENVIRONMENT ==========
+    function LiveCodingEnvironment({ assessment, onComplete, onClose }) {
+      const [code, setCode] = useState(assessment?.code || '// Write your code here\n');
+      const [output, setOutput] = useState('');
+      const [isRunning, setIsRunning] = useState(false);
+      const [language, setLanguage] = useState(assessment?.language || 'javascript');
+      const [testResults, setTestResults] = useState([]);
+
+      const runCode = async () => {
+        setIsRunning(true);
+        setOutput('Running tests...');
+        
+        // Simulate code execution
+        setTimeout(() => {
+          const results = AIService.evaluateCode(code, language, assessment.testCases || []);
+          results.then(evaluation => {
+            setTestResults(evaluation.testCases || []);
+            setOutput(`Tests passed: ${evaluation.passed}/${evaluation.total}\nQuality Score: ${evaluation.quality}\n${evaluation.feedback.join('\n')}`);
+            setIsRunning(false);
+          });
+        }, 2000);
+      };
+
+      const submitAssessment = async () => {
+        setIsRunning(true);
+        const evaluation = await AIService.evaluateCode(code, language, assessment.testCases || []);
+        onComplete({
+          ...assessment,
+          code,
+          score: evaluation.score,
+          testCases: evaluation.testCases,
+          feedback: evaluation.feedback,
+          completedAt: new Date().toISOString()
+        });
+        setIsRunning(false);
+      };
+
+      return (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl w-full max-w-6xl h-[90vh] flex flex-col">
+            <div className="p-4 border-b flex justify-between items-center">
+              <div>
+                <h3 className="text-lg font-semibold">{assessment?.title}</h3>
+                <p className="text-gray-600">{assessment?.description}</p>
+              </div>
+              <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
+                <i className="fas fa-times"></i>
+              </button>
+            </div>
+
+            <div className="flex-1 flex">
+              {/* Code Editor */}
+              <div className="flex-1 flex flex-col border-r">
+                <div className="p-4 border-b flex justify-between">
+                  <select 
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value)}
+                    className="border rounded px-3 py-1"
+                  >
+                    <option value="javascript">JavaScript</option>
+                    <option value="python">Python</option>
+                    <option value="java">Java</option>
+                  </select>
+                  <div className="flex space-x-2">
+                    <button 
+                      onClick={runCode}
+                      disabled={isRunning}
+                      className="px-4 py-1 bg-blue-600 text-white rounded disabled:bg-gray-400"
+                    >
+                      Run Code
+                    </button>
+                    <button 
+                      onClick={submitAssessment}
+                      disabled={isRunning}
+                      className="px-4 py-1 bg-green-600 text-white rounded disabled:bg-gray-400"
+                    >
+                      Submit
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  className="flex-1 w-full p-4 font-mono text-sm border-none resize-none focus:outline-none"
+                  rows={20}
+                  spellCheck={false}
+                />
+              </div>
+
+              {/* Output & Test Results */}
+              <div className="w-1/3 flex flex-col">
+                <div className="p-4 border-b">
+                  <h4 className="font-semibold">Output</h4>
+                </div>
+                <div className="flex-1 p-4 overflow-auto">
+                  <pre className="whitespace-pre-wrap text-sm">{output}</pre>
+                  
+                  {testResults.length > 0 && (
+                    <div className="mt-4">
+                      <h5 className="font-semibold mb-2">Test Results</h5>
+                      {testResults.map((test, index) => (
+                        <div key={index} className={`p-2 rounded mb-1 ${test.passed ? 'bg-green-100' : 'bg-red-100'}`}>
+                          Test {index + 1}: {test.passed ? '✓ Passed' : '✗ Failed'}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ========== VIDEO INTERVIEW PLATFORM ==========
+    function VideoInterviewPlatform({ interview, onClose, onComplete }) {
+      const [isRecording, setIsRecording] = useState(false);
+      const [timeLeft, setTimeLeft] = useState(interview.duration * 60);
+      const [showWhiteboard, setShowWhiteboard] = useState(false);
+
+      useEffect(() => {
+        const timer = setInterval(() => {
+          setTimeLeft(prev => {
+            if (prev <= 1) {
+              clearInterval(timer);
+              onComplete();
+              return 0;
+            }
+            return prev - 1;
+          });
+        }, 1000);
+
+        return () => clearInterval(timer);
+      }, []);
+
+      const formatTime = (seconds) => {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${mins}:${secs.toString().padStart(2, '0')}`;
+      };
+
+      return (
+        <div className="fixed inset-0 bg-black flex flex-col z-50">
+          {/* Header */}
+          <div className="bg-gray-900 text-white p-4 flex justify-between items-center">
+            <div>
+              <h3 className="text-lg font-semibold">{interview.type} - {interview.candidateName}</h3>
+              <p className="text-gray-300">Time remaining: {formatTime(timeLeft)}</p>
+            </div>
+            <div className="flex space-x-4">
+              <button 
+                onClick={() => setShowWhiteboard(!showWhiteboard)}
+                className="px-4 py-2 bg-blue-600 rounded hover:bg-blue-700"
+              >
+                {showWhiteboard ? 'Hide Whiteboard' : 'Show Whiteboard'}
+              </button>
+              <button 
+                onClick={() => setIsRecording(!isRecording)}
+                className={`px-4 py-2 rounded ${isRecording ? 'bg-red-600' : 'bg-gray-600'} hover:bg-red-700`}
+              >
+                {isRecording ? 'Stop Recording' : 'Start Recording'}
+              </button>
+              <button onClick={onClose} className="px-4 py-2 bg-gray-600 rounded hover:bg-gray-700">
+                End Interview
+              </button>
+            </div>
+          </div>
+
+          <div className="flex-1 flex">
+            {/* Video Feed */}
+            <div className={`${showWhiteboard ? 'w-2/3' : 'w-full'} flex flex-col p-4`}>
+              <div className="video-container flex-1 flex items-center justify-center">
+                <div className="text-center text-white">
+                  <i className="fas fa-video text-6xl mb-4"></i>
+                  <p>Video feed would be displayed here</p>
+                  <p className="text-sm text-gray-400">Candidate and interviewer video streams</p>
+                </div>
+              </div>
+              
+              <div className="grid grid-cols-3 gap-4 mt-4">
+                <div className="video-container h-32">
+                  <div className="text-white text-center text-sm p-2">
+                    Candidate Camera
+                  </div>
+                </div>
+                <div className="video-container h-32">
+                  <div className="text-white text-center text-sm p-2">
+                    Screen Share
+                  </div>
+                </div>
+                <div className="video-container h-32">
+                  <div className="text-white text-center text-sm p-2">
+                    Interviewer Camera
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Whiteboard */}
+            {showWhiteboard && (
+              <div className="w-1/3 border-l p-4">
+                <div className="whiteboard flex-1 h-64 mb-4">
+                  <div className="text-center text-gray-500 p-4">
+                    <i className="fas fa-pencil-alt text-3xl mb-2"></i>
+                    <p>Interactive whiteboard for technical discussions</p>
+                  </div>
+                </div>
+                <div className="bg-gray-50 p-4 rounded">
+                  <h4 className="font-semibold mb-2">Interview Tools</h4>
+                  <div className="flex space-x-2">
+                    <button className="p-2 border rounded">
+                      <i className="fas fa-code"></i>
+                    </button>
+                    <button className="p-2 border rounded">
+                      <i className="fas fa-share-alt"></i>
+                    </button>
+                    <button className="p-2 border rounded">
+                      <i className="fas fa-comments"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // ========== ASSESSMENT CENTER ==========
+    function AssessmentCenter({ data, setData }) {
+      const [activeTab, setActiveTab] = useState('templates');
+      const [selectedAssessment, setSelectedAssessment] = useState(null);
+      const [showCodingEnv, setShowCodingEnv] = useState(false);
+      const [showVideoInterview, setShowVideoInterview] = useState(false);
+
+      const assessmentTemplates = [
+        {
+          id: 'template_001',
+          name: 'Frontend Coding Challenge',
+          type: 'coding',
+          difficulty: 'medium',
+          duration: 60,
+          skills: ['javascript', 'react', 'css'],
+          description: 'Build a responsive React component with state management'
+        },
+        {
+          id: 'template_002',
+          name: 'System Design',
+          type: 'design',
+          difficulty: 'hard',
+          duration: 90,
+          skills: ['system design', 'architecture'],
+          description: 'Design a scalable system architecture'
+        },
+        {
+          id: 'template_003',
+          name: 'Behavioral Interview',
+          type: 'behavioral',
+          difficulty: 'easy',
+          duration: 45,
+          skills: ['communication', 'leadership'],
+          description: 'Assess cultural fit and soft skills'
+        }
+      ];
+
+      const assignAssessment = (template, candidateId) => {
+        const newAssessment = {
+          id: generateId('assess_'),
+          candidateId,
+          type: template.type,
+          title: template.name,
+          description: template.description,
+          duration: template.duration,
+          status: 'assigned',
+          assignedAt: new Date().toISOString()
+        };
+
+        setData(prev => ({
+          ...prev,
+          assessments: [...prev.assessments, newAssessment],
+          candidates: prev.candidates.map(c => 
+            c.id === candidateId 
+              ? { ...c, assessments: [...(c.assessments || []), newAssessment] }
+              : c
+          )
+        }));
+      };
+
+      return (
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900">Assessment Center</h2>
+              <p className="text-gray-600">Manage candidate assessments and interviews</p>
+            </div>
+            <div className="flex space-x-3">
+              <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                <i className="fas fa-plus mr-2"></i>
+                New Assessment
+              </button>
+            </div>
+          </div>
+
+          {/* Tabs */}
+          <div className="border-b border-gray-200">
+            <nav className="flex space-x-8">
+              {['templates', 'assigned', 'results', 'interviews'].map(tab => (
+                <button
+                  key={tab}
+                  onClick={() => setActiveTab(tab)}
+                  className={`py-4 px-1 border-b-2 font-medium text-sm capitalize ${
+                    activeTab === tab
+                      ? 'border-blue-500 text-blue-600'
+                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  }`}
+                >
+                  {tab.replace('_', ' ')}
+                </button>
+              ))}
+            </nav>
+          </div>
+
+          {/* Content */}
+          {activeTab === 'templates' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {assessmentTemplates.map(template => (
+                <div key={template.id} className="glass-card rounded-xl p-6 assessment-card">
+                  <div className="flex items-start justify-between mb-4">
+                    <div>
+                      <h3 className="font-semibold text-gray-900">{template.name}</h3>
+                      <span className={`inline-block px-2 py-1 text-xs rounded-full mt-1 ${
+                        template.difficulty === 'easy' ? 'bg-green-100 text-green-800' :
+                        template.difficulty === 'medium' ? 'bg-yellow-100 text-yellow-800' :
+                        'bg-red-100 text-red-800'
+                      }`}>
+                        {template.difficulty}
+                      </span>
+                    </div>
+                    <i className="fas fa-laptop-code text-blue-600 text-xl"></i>
+                  </div>
+                  
+                  <p className="text-gray-600 text-sm mb-4">{template.description}</p>
+                  
+                  <div className="flex items-center justify-between text-sm text-gray-500 mb-4">
+                    <span><i className="far fa-clock mr-1"></i> {template.duration} min</span>
+                    <span>{template.type}</span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1 mb-4">
+                    {template.skills.map(skill => (
+                      <span key={skill} className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded">
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+
+                  <button 
+                    onClick={() => {
+                      // In a real app, this would open a candidate selection modal
+                      assignAssessment(template, data.candidates[0].id);
+                    }}
+                    className="w-full py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                  >
+                    Assign to Candidate
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {activeTab === 'assigned' && (
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Assigned Assessments</h3>
+              {data.assessments.filter(a => a.status === 'assigned' || a.status === 'in_progress').map(assessment => {
+                const candidate = data.candidates.find(c => c.id === assessment.candidateId);
+                return (
+                  <div key={assessment.id} className="glass-card rounded-xl p-6">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-4">
+                        <div className="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center text-white font-semibold">
+                          {candidate?.name.split(' ').map(n => n[0]).join('')}
+                        </div>
+                        <div>
+                          <h4 className="font-semibold">{assessment.title}</h4>
+                          <p className="text-gray-600">Assigned to {candidate?.name}</p>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center space-x-3">
+                        <span className={`px-3 py-1 rounded-full text-sm ${
+                          assessment.status === 'assigned' ? 'bg-yellow-100 text-yellow-800' :
+                          assessment.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
+                          'bg-gray-100 text-gray-800'
+                        }`}>
+                          {assessment.status.replace('_', ' ')}
+                        </span>
+                        
+                        {assessment.type === 'coding' && (
+                          <button 
+                            onClick={() => {
+                              setSelectedAssessment(assessment);
+                              setShowCodingEnv(true);
+                            }}
+                            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+                          >
+                            Start Coding Test
+                          </button>
+                        )}
+                        
+                        {assessment.type === 'behavioral' && (
+                          <button 
+                            onClick={() => {
+                              setSelectedAssessment({
+                                ...assessment,
+                                type: 'Video Interview',
+                                duration: 45,
+                                candidateName: candidate.name
+                              });
+                              setShowVideoInterview(true);
+                            }}
+                            className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700"
+                          >
+                            Start Video Interview
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {activeTab === 'results' && (
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Assessment Results</h3>
+              {data.assessments.filter(a => a.status === 'completed').map(assessment => {
+                const candidate = data.candidates.find(c => c.id === assessment.candidateId);
+                return (
+                  <div key={assessment.id} className="glass-card rounded-xl p-6">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-4">
+                        <div className="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center text-white font-semibold">
+                          {candidate?.name.split(' ').map(n => n[0]).join('')}
+                        </div>
+                        <div>
+                          <h4 className="font-semibold">{assessment.title}</h4>
+                          <p className="text-gray-600">{candidate?.name} • Completed {formatDate(assessment.completedAt)}</p>
+                        </div>
+                      </div>
+                      
+                      <div className="text-right">
+                        <div className={`text-2xl font-bold ${
+                          assessment.score >= 80 ? 'text-green-600' :
+                          assessment.score >= 60 ? 'text-yellow-600' : 'text-red-600'
+                        }`}>
+                          {assessment.score}%
+                        </div>
+                        <button className="text-blue-600 hover:text-blue-800 text-sm">
+                          View Details
+                        </button>
+                      </div>
+                    </div>
+                    
+                    {assessment.feedback && (
+                      <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+                        <p className="text-sm text-gray-700">{assessment.feedback}</p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {activeTab === 'interviews' && (
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Scheduled Interviews</h3>
+              {data.interviews.map(interview => (
+                <div key={interview.id} className="glass-card rounded-xl p-6">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-4">
+                      <div className="w-12 h-12 bg-green-500 rounded-lg flex items-center justify-center text-white font-semibold">
+                        {interview.candidateName.split(' ').map(n => n[0]).join('')}
+                      </div>
+                      <div>
+                        <h4 className="font-semibold">{interview.type}</h4>
+                        <p className="text-gray-600">
+                          {interview.candidateName} • {interview.jobTitle}
+                        </p>
+                        <p className="text-sm text-gray-500">
+                          {formatDate(interview.date)} • {interview.duration} minutes
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center space-x-3">
+                      <span className={`px-3 py-1 rounded-full text-sm ${
+                        interview.status === 'scheduled' ? 'bg-blue-100 text-blue-800' :
+                        interview.status === 'completed' ? 'bg-green-100 text-green-800' :
+                        'bg-gray-100 text-gray-800'
+                      }`}>
+                        {interview.status}
+                      </span>
+                      
+                      {interview.status === 'scheduled' && (
+                        <button 
+                          onClick={() => {
+                            setSelectedAssessment(interview);
+                            setShowVideoInterview(true);
+                          }}
+                          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                        >
+                          Join Interview
+                        </button>
+                      )}
+                      
+                      {interview.status === 'completed' && interview.recording && (
+                        <button className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">
+                          <i className="fas fa-play mr-2"></i>
+                          Watch Recording
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  
+                  {interview.feedback && (
+                    <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-medium">Interview Feedback</span>
+                        {interview.rating && (
+                          <div className="flex items-center">
+                            {[...Array(5)].map((_, i) => (
+                              <i 
+                                key={i}
+                                className={`fas fa-star ${i < Math.floor(interview.rating) ? 'text-yellow-400' : 'text-gray-300'}`}
+                              ></i>
+                            ))}
+                            <span className="ml-2 text-sm text-gray-600">{interview.rating}/5</span>
+                          </div>
+                        )}
+                      </div>
+                      <p className="text-sm text-gray-700">{interview.feedback}</p>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Modals */}
+          {showCodingEnv && selectedAssessment && (
+            <LiveCodingEnvironment
+              assessment={selectedAssessment}
+              onComplete={(result) => {
+                setData(prev => ({
+                  ...prev,
+                  assessments: prev.assessments.map(a => 
+                    a.id === result.id ? { ...a, ...result, status: 'completed' } : a
+                  )
+                }));
+                setShowCodingEnv(false);
+                setSelectedAssessment(null);
+              }}
+              onClose={() => {
+                setShowCodingEnv(false);
+                setSelectedAssessment(null);
+              }}
+            />
+          )}
+
+          {showVideoInterview && selectedAssessment && (
+            <VideoInterviewPlatform
+              interview={selectedAssessment}
+              onComplete={() => {
+                setData(prev => ({
+                  ...prev,
+                  interviews: prev.interviews.map(i => 
+                    i.id === selectedAssessment.id 
+                      ? { ...i, status: 'completed', feedback: 'Interview completed successfully' }
+                      : i
+                  )
+                }));
+                setShowVideoInterview(false);
+                setSelectedAssessment(null);
+              }}
+              onClose={() => {
+                setShowVideoInterview(false);
+                setSelectedAssessment(null);
+              }}
+            />
+          )}
+        </div>
+      );
+    }
+
+    // ========== MAIN APP COMPONENT ==========
+    function App() {
+      const [data, setData] = useState(() => {
+        const saved = localStorage.getItem('recruitrise-enhanced-data');
+        return saved ? JSON.parse(saved) : createSampleData();
+      });
+      
+      const [activeTab, setActiveTab] = useState('dashboard');
+      const [selectedJob, setSelectedJob] = useState(data.jobs[0]?.id);
+      const [notification, setNotification] = useState(null);
+      const [loading, setLoading] = useState(false);
+      const [showApplicationForm, setShowApplicationForm] = useState(false);
+      const [showCandidatePortal, setShowCandidatePortal] = useState(false);
+      const [selectedCandidate, setSelectedCandidate] = useState(null);
+      const [selectedCandidates, setSelectedCandidates] = useState(new Set());
+      const [searchTerm, setSearchTerm] = useState('');
+      const [filters, setFilters] = useState({
+        status: 'all',
+        source: 'all',
+        experience: 'all'
+      });
+      const [showEmailComposer, setShowEmailComposer] = useState(false);
+      const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+      const [currentUser, setCurrentUser] = useState(data.users[0]);
+
+      // Save to localStorage whenever data changes
+      useEffect(() => {
+        localStorage.setItem('recruitrise-enhanced-data', JSON.stringify(data));
+      }, [data]);
+
+      const showNotification = (message, type = 'success') => {
+        setNotification({ message, type });
+        setTimeout(() => setNotification(null), 4000);
+      };
+
+      // Enhanced Job Application Form Handler
+      const handleApplicationSubmit = async (formData) => {
+        setLoading(true);
+        
+        // Simulate resume parsing with AI
+        const resumeText = `Candidate: ${formData.personal.firstName} ${formData.personal.lastName}
+        Email: ${formData.personal.email}
+        Phone: ${formData.personal.phone}
+        Experience: ${formData.professional.experience} years
+        Education: ${formData.professional.education}
+        Current Role: ${formData.professional.currentRole} at ${formData.professional.currentCompany}
+        Skills: React, JavaScript, TypeScript, HTML, CSS`;
+        
+        const parsedData = await AIService.parseResume(resumeText);
+        const job = data.jobs.find(j => j.id === selectedJob);
+        const screening = await AIService.screenCandidate(parsedData, job);
+        
+        const candidate = {
+          id: generateId('cand_'),
+          jobId: selectedJob,
+          name: `${formData.personal.firstName} ${formData.personal.lastName}`,
+          email: formData.personal.email,
+          phone: formData.personal.phone,
+          linkedin: formData.personal.linkedin,
+          experience: parseInt(formData.professional.experience.split('-')[0]) || 0,
+          education: [formData.professional.education],
+          skills: parsedData.skills,
+          summary: parsedData.summary,
+          status: 'applied',
+          applied: new Date().toISOString(),
+          source: 'Career Website',
+          screenings: [screening],
+          notes: [],
+          interviews: [],
+          assessments: [],
+          documents: [
+            { id: generateId('doc_'), name: formData.documents.resume?.name || 'resume.pdf', type: 'resume', uploaded: new Date().toISOString() }
+          ],
+          tags: [],
+          lastActivity: new Date().toISOString()
+        };
+
+        setData(prev => ({
+          ...prev,
+          candidates: [candidate, ...prev.candidates],
+          jobs: prev.jobs.map(j => 
+            j.id === selectedJob ? { ...j, applicants: j.applicants + 1 } : j
+          )
+        }));
+
+        setLoading(false);
+        showNotification(`Application submitted successfully! AI screening score: ${screening.score}`);
+      };
+
+      // Bulk Actions Implementation
+      const handleBulkAction = (action) => {
+        const selectedCount = selectedCandidates.size;
+        if (selectedCount === 0) {
+          showNotification('Please select candidates first', 'error');
+          return;
+        }
+
+        switch (action) {
+          case 'email':
+            setShowEmailComposer(true);
+            break;
+          case 'move-screening':
+            setData(prev => ({
+              ...prev,
+              candidates: prev.candidates.map(c => 
+                selectedCandidates.has(c.id) ? { ...c, status: 'screening' } : c
+              )
+            }));
+            showNotification(`Moved ${selectedCount} candidates to screening stage`);
+            setSelectedCandidates(new Set());
+            break;
+          case 'move-interview':
+            setData(prev => ({
+              ...prev,
+              candidates: prev.candidates.map(c => 
+                selectedCandidates.has(c.id) ? { ...c, status: 'interview' } : c
+              )
+            }));
+            showNotification(`Moved ${selectedCount} candidates to interview stage`);
+            setSelectedCandidates(new Set());
+            break;
+          case 'delete':
+            setData(prev => ({
+              ...prev,
+              candidates: prev.candidates.filter(c => !selectedCandidates.has(c.id))
+            }));
+            showNotification(`Deleted ${selectedCount} candidates`);
+            setSelectedCandidates(new Set());
+            break;
+        }
+      };
+
+      // Advanced Search & Filters
+      const filteredCandidates = data.candidates.filter(candidate => {
+        const matchesSearch = candidate.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                             candidate.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                             candidate.skills.some(skill => skill.name.toLowerCase().includes(searchTerm.toLowerCase()));
+        
+        const matchesStatus = filters.status === 'all' || candidate.status === filters.status;
+        const matchesSource = filters.source === 'all' || candidate.source === filters.source;
+        const matchesExperience = filters.experience === 'all' || 
+          (filters.experience === 'junior' && candidate.experience < 3) ||
+          (filters.experience === 'mid' && candidate.experience >= 3 && candidate.experience < 6) ||
+          (filters.experience === 'senior' && candidate.experience >= 6);
+
+        return matchesSearch && matchesStatus && matchesSource && matchesExperience;
+      });
+
+      // Email Integration
+      const sendBulkEmail = (template, subject, body) => {
+        const selectedCount = selectedCandidates.size;
+        showNotification(`Sent email to ${selectedCount} candidates using "${template}" template`);
+        setShowEmailComposer(false);
+      };
+
+      // Calendar Integration
+      const getUpcomingInterviews = () => {
+        return data.interviews
+          .filter(interview => new Date(interview.date) > new Date())
+          .sort((a, b) => new Date(a.date) - new Date(b.date));
+      };
+
+      // Document Management
+      const handleDocumentUpload = (candidateId, file) => {
+        setData(prev => ({
+          ...prev,
+          candidates: prev.candidates.map(c => 
+            c.id === candidateId ? {
+              ...c,
+              documents: [...c.documents, {
+                id: generateId('doc_'),
+                name: file.name,
+                type: file.type,
+                uploaded: new Date().toISOString()
+              }]
+            } : c
+          )
+        }));
+        showNotification('Document uploaded successfully');
+      };
+
+      // Reporting & Analytics
+      const getAnalytics = () => {
+        const totalCandidates = data.candidates.length;
+        const hiredCandidates = data.candidates.filter(c => c.status === 'hired').length;
+        const timeToFill = 24; // Average days - would be calculated from real data
+        const sourceBreakdown = data.candidates.reduce((acc, candidate) => {
+          acc[candidate.source] = (acc[candidate.source] || 0) + 1;
+          return acc;
+        }, {});
+
+        // Calculate stage distribution
+        const stageDistribution = data.settings.pipelineStages.reduce((acc, stage) => {
+          acc[stage.id] = data.candidates.filter(c => c.status === stage.id).length;
+          return acc;
+        }, {});
+
+        return {
+          totalCandidates,
+          hiredCandidates,
+          hireRate: totalCandidates > 0 ? ((hiredCandidates / totalCandidates) * 100).toFixed(1) : 0,
+          timeToFill,
+          sourceBreakdown,
+          stageDistribution
+        };
+      };
+
+      // Team Collaboration
+      const addTeamComment = (candidateId, comment) => {
+        setData(prev => ({
+          ...prev,
+          candidates: prev.candidates.map(c => 
+            c.id === candidateId ? {
+              ...c,
+              notes: [...c.notes, {
+                id: generateId('note_'),
+                author: currentUser.name,
+                text: comment,
+                timestamp: new Date().toISOString()
+              }]
+            } : c
+          )
+        }));
+      };
+
+      // RBAC Permission Check
+      const hasPermission = (permission) => {
+        return currentUser.permissions.includes('all') || currentUser.permissions.includes(permission);
+      };
+
+      const currentJob = data.jobs.find(j => j.id === selectedJob) || data.jobs[0];
+      const jobCandidates = data.candidates.filter(c => c.jobId === selectedJob);
+      const analytics = getAnalytics();
+
+      return (
+        <div className="flex h-screen bg-gray-50">
+          {/* Notification */}
+          {notification && (
+            <div className="fixed top-4 right-4 z-50 slide-in">
+              <div className={`px-6 py-3 rounded-lg shadow-lg border ${
+                notification.type === 'success' 
+                  ? 'bg-green-50 border-green-200 text-green-800' 
+                  : 'bg-red-50 border-red-200 text-red-800'
+              }`}>
+                <div className="flex items-center space-x-2">
+                  <i className={`fas ${notification.type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}`}></i>
+                  <span className="font-medium">{notification.message}</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Application Form Modal */}
+          {showApplicationForm && (
+            <ApplicationForm
+              job={currentJob}
+              onClose={() => setShowApplicationForm(false)}
+              onSubmit={handleApplicationSubmit}
+            />
+          )}
+
+          {/* Candidate Portal Modal */}
+          {showCandidatePortal && selectedCandidate && (
+            <CandidatePortal
+              candidate={selectedCandidate}
+              onClose={() => {
+                setShowCandidatePortal(false);
+                setSelectedCandidate(null);
+              }}
+            />
+          )}
+
+          {/* Bulk Email Composer */}
+          {showEmailComposer && (
+            <EmailComposer
+              candidates={data.candidates.filter(c => selectedCandidates.has(c.id))}
+              templates={data.emailTemplates}
+              onSend={sendBulkEmail}
+              onClose={() => setShowEmailComposer(false)}
+            />
+          )}
+
+          {/* Mobile Menu Button */}
+          <button 
+            className="md:hidden fixed top-4 left-4 z-40 bg-white p-2 rounded-lg shadow-lg"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          >
+            <i className="fas fa-bars"></i>
+          </button>
+
+          {/* Sidebar */}
+          <div className={`sidebar w-64 flex-shrink-0 text-white transform transition-transform duration-300 ${
+            mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+          } md:translate-x-0 fixed md:relative z-30 h-full`}>
+            <div className="p-6 border-b border-gray-700">
+              <div className="flex items-center space-x-3">
+                <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
+                  <i className="fas fa-arrow-up text-white text-sm"></i>
+                </div>
+                <div>
+                  <h1 className="text-xl font-bold">{data.settings.companyName}</h1>
+                  <p className="text-gray-400 text-xs">Enterprise Hiring</p>
+                </div>
+              </div>
+            </div>
+            
+            <nav className="p-4 space-y-2">
+              {[
+                { id: 'dashboard', label: 'Dashboard', icon: 'tachometer-alt', permission: 'view_dashboard' },
+                { id: 'jobs', label: 'Job Postings', icon: 'briefcase', permission: 'view_jobs' },
+                { id: 'candidates', label: 'Candidates', icon: 'users', permission: 'view_candidates' },
+                { id: 'interviews', label: 'Interviews', icon: 'calendar', permission: 'view_interviews' },
+                { id: 'assessments', label: 'Assessments', icon: 'tasks', permission: 'view_assessments' },
+                { id: 'analytics', label: 'Analytics', icon: 'chart-bar', permission: 'view_analytics' },
+                { id: 'reports', label: 'Reports', icon: 'file-alt', permission: 'view_reports' },
+                { id: 'settings', label: 'Settings', icon: 'cog', permission: 'manage_settings' }
+              ].map(item => (
+                hasPermission(item.permission) && (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-left transition-colors ${
+                      activeTab === item.id 
+                        ? 'bg-blue-600 text-white' 
+                        : 'text-gray-300 hover:bg-gray-700'
+                    }`}
+                  >
+                    <i className={`fas fa-${item.icon} w-5`}></i>
+                    <span>{item.label}</span>
+                  </button>
+                )
+              ))}
+            </nav>
+
+            {/* User Profile Section */}
+            <div className="absolute bottom-0 w-full p-4 border-t border-gray-700">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white font-semibold">
+                  {currentUser.avatar}
+                </div>
+                <div className="flex-1">
+                  <p className="font-medium">{currentUser.name}</p>
+                  <p className="text-xs text-gray-400 capitalize">{currentUser.role.replace('_', ' ')}</p>
+                </div>
+                <button className="text-gray-400 hover:text-white">
+                  <i className="fas fa-cog"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Main Content */}
+          <div className="flex-1 flex flex-col overflow-hidden md:ml-0 ml-0">
+            {/* Header */}
+            <header className="bg-white border-b border-gray-200 py-4 px-6">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900 capitalize">
+                    {activeTab === 'dashboard' ? 'Recruitment Dashboard' : activeTab.replace(/-/g, ' ')}
+                  </h2>
+                  <p className="text-gray-600 text-sm">
+                    {activeTab === 'dashboard' 
+                      ? 'Overview of your hiring pipeline' 
+                      : `Manage ${activeTab} in your recruitment process`}
+                  </p>
+                </div>
+                <div className="flex items-center space-x-4">
+                  {hasPermission('add_candidates') && (
+                    <button 
+                      onClick={() => setShowApplicationForm(true)}
+                      className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors"
+                    >
+                      <i className="fas fa-plus mr-2"></i>
+                      New Application
+                    </button>
+                  )}
+                  <div className="relative">
+                    <i className="fas fa-bell text-gray-500"></i>
+                    <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full"></span>
+                  </div>
+                </div>
+              </div>
+            </header>
+
+            {/* Bulk Actions Bar */}
+            {selectedCandidates.size > 0 && (
+              <div className="bulk-actions-bar text-white px-6 py-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-4">
+                    <span>{selectedCandidates.size} candidates selected</span>
+                    <div className="flex space-x-2">
+                      <button 
+                        onClick={() => handleBulkAction('email')}
+                        className="px-3 py-1 bg-white bg-opacity-20 rounded hover:bg-opacity-30 transition-colors"
+                      >
+                        <i className="fas fa-envelope mr-1"></i>
+                        Send Email
+                      </button>
+                      <button 
+                        onClick={() => handleBulkAction('move-screening')}
+                        className="px-3 py-1 bg-white bg-opacity-20 rounded hover:bg-opacity-30 transition-colors"
+                      >
+                        <i className="fas fa-arrow-right mr-1"></i>
+                        Move to Screening
+                      </button>
+                      <button 
+                        onClick={() => handleBulkAction('delete')}
+                        className="px-3 py-1 bg-white bg-opacity-20 rounded hover:bg-opacity-30 text-red-200 transition-colors"
+                      >
+                        <i className="fas fa-trash mr-1"></i>
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={() => setSelectedCandidates(new Set())}
+                    className="text-white hover:text-gray-200 transition-colors"
+                  >
+                    <i className="fas fa-times"></i>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Content Area */}
+            <main className="flex-1 overflow-auto p-6 custom-scrollbar">
+              {activeTab === 'dashboard' && (
+                <EnhancedDashboardView 
+                  data={data}
+                  analytics={analytics}
+                  currentJob={currentJob}
+                  jobCandidates={jobCandidates}
+                  selectedJob={selectedJob}
+                  onJobSelect={setSelectedJob}
+                  searchTerm={searchTerm}
+                  onSearchChange={setSearchTerm}
+                  filters={filters}
+                  onFiltersChange={setFilters}
+                  filteredCandidates={filteredCandidates}
+                  selectedCandidates={selectedCandidates}
+                  onCandidateSelect={setSelectedCandidates}
+                  pipelineStages={data.settings.pipelineStages}
+                  upcomingInterviews={getUpcomingInterviews()}
+                  onCandidatePortalOpen={(candidate) => {
+                    setSelectedCandidate(candidate);
+                    setShowCandidatePortal(true);
+                  }}
+                  hasPermission={hasPermission}
+                />
+              )}
+
+              {activeTab === 'assessments' && (
+                <AssessmentCenter data={data} setData={setData} />
+              )}
+
+              {activeTab === 'interviews' && (
+                <InterviewManagement data={data} setData={setData} />
+              )}
+
+              {activeTab === 'analytics' && (
+                <AnalyticsView analytics={analytics} data={data} />
+              )}
+
+              {activeTab === 'reports' && (
+                <ReportsView data={data} />
+              )}
+
+              {activeTab === 'settings' && hasPermission('manage_settings') && (
+                <SettingsView data={data} setData={setData} />
+              )}
+            </main>
+          </div>
+        </div>
+      );
+    }
+
+    // ========== ENHANCED DASHBOARD VIEW ==========
+    function EnhancedDashboardView({
+      data,
+      analytics,
+      currentJob,
+      jobCandidates,
+      selectedJob,
+      onJobSelect,
+      searchTerm,
+      onSearchChange,
+      filters,
+      onFiltersChange,
+      filteredCandidates,
+      selectedCandidates,
+      onCandidateSelect,
+      pipelineStages,
+      upcomingInterviews,
+      onCandidatePortalOpen,
+      hasPermission
+    }) {
+      const [dragOverStage, setDragOverStage] = useState(null);
+
+      const handleDragStart = (e, candidateId) => {
+        e.dataTransfer.setData('candidateId', candidateId);
+      };
+
+      const handleDragOver = (e, stageId) => {
+        e.preventDefault();
+        setDragOverStage(stageId);
+      };
+
+      const handleDragLeave = () => {
+        setDragOverStage(null);
+      };
+
+      const handleDrop = (e, stageId) => {
+        e.preventDefault();
+        const candidateId = e.dataTransfer.getData('candidateId');
+        
+        // Update candidate status
+        const updatedCandidates = data.candidates.map(candidate => 
+          candidate.id === candidateId ? { ...candidate, status: stageId } : candidate
+        );
+        
+        // Update data
+        data.setData(prev => ({
+          ...prev,
+          candidates: updatedCandidates
+        }));
+        
+        setDragOverStage(null);
+      };
+
+      return (
+        <div className="space-y-6">
+          {/* Analytics Overview */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="glass-card rounded-xl p-6 fade-in">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-gray-600 text-sm font-medium">Total Candidates</p>
+                  <p className="text-3xl font-bold text-gray-900 mt-1">{analytics.totalCandidates}</p>
+                </div>
+                <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                  <i className="fas fa-users text-blue-600 text-xl"></i>
+                </div>
+              </div>
+            </div>
+
+            <div className="glass-card rounded-xl p-6 fade-in">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-gray-600 text-sm font-medium">Hire Rate</p>
+                  <p className="text-3xl font-bold text-gray-900 mt-1">{analytics.hireRate}%</p>
+                </div>
+                <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                  <i className="fas fa-trophy text-green-600 text-xl"></i>
+                </div>
+              </div>
+            </div>
+
+            <div className="glass-card rounded-xl p-6 fade-in">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-gray-600 text-sm font-medium">Time to Fill</p>
+                  <p className="text-3xl font-bold text-gray-900 mt-1">{analytics.timeToFill} days</p>
+                </div>
+                <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                  <i className="fas fa-clock text-purple-600 text-xl"></i>
+                </div>
+              </div>
+            </div>
+
+            <div className="glass-card rounded-xl p-6 fade-in">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-gray-600 text-sm font-medium">Active Jobs</p>
+                  <p className="text-3xl font-bold text-gray-900 mt-1">{data.jobs.filter(j => j.status === 'active').length}</p>
+                </div>
+                <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                  <i className="fas fa-briefcase text-orange-600 text-xl"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Candidate Pipeline */}
+            <div className="lg:col-span-2">
+              <div className="glass-card rounded-xl p-6">
+                <div className="flex justify-between items-center mb-6">
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-900">Candidate Pipeline</h3>
+                    <p className="text-gray-600 text-sm">Drag and drop candidates between stages</p>
+                  </div>
+                  <div className="flex space-x-2">
+                    <div className="relative">
+                      <i className="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                      <input
+                        type="text"
+                        placeholder="Search candidates..."
+                        value={searchTerm}
+                        onChange={(e) => onSearchChange(e.target.value)}
+                        className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-64"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Pipeline Stages */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+                  {pipelineStages.map(stage => (
+                    <div
+                      key={stage.id}
+                      className={`p-4 rounded-lg border-2 ${
+                        dragOverStage === stage.id ? 'drag-over' : 'border-gray-200'
+                      } pipeline-stage`}
+                      onDragOver={(e) => handleDragOver(e, stage.id)}
+                      onDragLeave={handleDragLeave}
+                      onDrop={(e) => handleDrop(e, stage.id)}
+                    >
+                      <div className="flex justify-between items-center mb-2">
+                        <h4 className="font-medium text-gray-900">{stage.name}</h4>
+                        <span className="bg-gray-200 text-gray-700 text-xs font-medium px-2 py-1 rounded-full">
+                          {filteredCandidates.filter(c => c.status === stage.id).length}
+                        </span>
+                      </div>
+                      <div className="space-y-2 min-h-20">
+                        {filteredCandidates
+                          .filter(candidate => candidate.status === stage.id)
+                          .slice(0, 5)
+                          .map(candidate => (
+                            <div
+                              key={candidate.id}
+                              draggable
+                              onDragStart={(e) => handleDragStart(e, candidate.id)}
+                              className="p-2 bg-white border border-gray-200 rounded cursor-move candidate-card"
+                            >
+                              <div className="flex justify-between items-start">
+                                <div>
+                                  <p className="font-medium text-sm">{candidate.name}</p>
+                                  <p className="text-xs text-gray-500 truncate">{candidate.email}</p>
+                                </div>
+                                {candidate.screenings && candidate.screenings.length > 0 && (
+                                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-white text-xs ${
+                                    candidate.screenings[0].score >= 80 ? 'ai-score-high' :
+                                    candidate.screenings[0].score >= 60 ? 'ai-score-medium' : 'ai-score-low'
+                                  }`}>
+                                    {candidate.screenings[0].score}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Enhanced Filters */}
+                <div className="flex flex-wrap gap-4 mb-6">
+                  <select
+                    value={filters.status}
+                    onChange={(e) => onFiltersChange({...filters, status: e.target.value})}
+                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  >
+                    <option value="all">All Status</option>
+                    {pipelineStages.map(stage => (
+                      <option key={stage.id} value={stage.id}>{stage.name}</option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={filters.source}
+                    onChange={(e) => onFiltersChange({...filters, source: e.target.value})}
+                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  >
+                    <option value="all">All Sources</option>
+                    <option value="LinkedIn">LinkedIn</option>
+                    <option value="Company Website">Company Website</option>
+                    <option value="Referral">Referral</option>
+                  </select>
+
+                  <select
+                    value={filters.experience}
+                    onChange={(e) => onFiltersChange({...filters, experience: e.target.value})}
+                    className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  >
+                    <option value="all">All Experience</option>
+                    <option value="junior">Junior (0-2 years)</option>
+                    <option value="mid">Mid (3-5 years)</option>
+                    <option value="senior">Senior (6+ years)</option>
+                  </select>
+                </div>
+
+                {/* Candidates List with Bulk Selection */}
+                <div className="space-y-3 max-h-96 overflow-y-auto">
+                  {filteredCandidates.map(candidate => (
+                    <div
+                      key={candidate.id}
+                      className={`border border-gray-200 rounded-lg p-4 hover:shadow-md transition-all candidate-card ${
+                        selectedCandidates.has(candidate.id) ? 'ring-2 ring-blue-500 bg-blue-50' : ''
+                      }`}
+                    >
+                      <div className="flex items-center space-x-3">
+                        {hasPermission('edit_candidates') && (
+                          <input
+                            type="checkbox"
+                            checked={selectedCandidates.has(candidate.id)}
+                            onChange={(e) => {
+                              const newSelection = new Set(selectedCandidates);
+                              if (e.target.checked) {
+                                newSelection.add(candidate.id);
+                              } else {
+                                newSelection.delete(candidate.id);
+                              }
+                              onCandidateSelect(newSelection);
+                            }}
+                            className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
+                          />
+                        )}
+                        <EnhancedCandidateCard 
+                          candidate={candidate} 
+                          onViewPortal={() => onCandidatePortalOpen(candidate)}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                  {filteredCandidates.length === 0 && (
+                    <div className="text-center py-8 text-gray-500">
+                      <i className="fas fa-users text-3xl mb-2"></i>
+                      <p>No candidates found matching your criteria</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Upcoming Interviews & Quick Stats */}
+            <div className="space-y-6">
+              <div className="glass-card rounded-xl p-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Upcoming Interviews</h3>
+                <div className="space-y-3">
+                  {upcomingInterviews.slice(0, 5).map(interview => (
+                    <div key={interview.id} className="flex items-center justify-between p-3 border border-gray-200 rounded-lg">
+                      <div>
+                        <div className="font-medium text-gray-900">{interview.candidateName}</div>
+                        <div className="text-sm text-gray-600">
+                          {interview.type} • {formatDate(interview.date)}
+                        </div>
+                      </div>
+                      <button className="px-3 py-1 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700 transition-colors">
+                        Join
+                      </button>
+                    </div>
+                  ))}
+                  {upcomingInterviews.length === 0 && (
+                    <p className="text-gray-500 text-center py-4">No upcoming interviews</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Source Breakdown */}
+              <div className="glass-card rounded-xl p-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Candidate Sources</h3>
+                <div className="space-y-2">
+                  {Object.entries(analytics.sourceBreakdown).map(([source, count]) => (
+                    <div key={source} className="flex justify-between items-center">
+                      <span className="text-sm text-gray-600">{source}</span>
+                      <span className="font-medium">{count}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* AI Insights */}
+              <div className="glass-card rounded-xl p-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">AI Insights</h3>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+                    <div>
+                      <p className="font-medium text-blue-900">High Potential Candidates</p>
+                      <p className="text-sm text-blue-700">Based on AI scoring</p>
+                    </div>
+                    <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-sm font-medium">
+                      {filteredCandidates.filter(c => c.screenings?.[0]?.score >= 80).length}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
+                    <div>
+                      <p className="font-medium text-yellow-900">Need Attention</p>
+                      <p className="text-sm text-yellow-700">Stuck in pipeline</p>
+                    </div>
+                    <span className="bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-sm font-medium">
+                      {filteredCandidates.filter(c => c.status === 'screening' && c.applied < new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()).length}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ========== ENHANCED CANDIDATE CARD ==========
+    function EnhancedCandidateCard({ candidate, onViewPortal }) {
+      const screening = candidate.screenings?.[0];
+      
+      return (
+        <div className="flex-1">
+          <div className="flex justify-between items-start">
+            <div className="flex space-x-3 flex-1">
+              <div className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center text-white font-semibold text-sm">
+                {candidate.name.split(' ').map(n => n[0]).join('')}
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center space-x-2">
+                  <h4 className="font-semibold text-gray-900">{candidate.name}</h4>
+                  <span className={`text-xs px-2 py-1 rounded-full status-${candidate.status}`}>
+                    {candidate.status}
+                  </span>
+                </div>
+                <p className="text-gray-600 text-sm mt-1">{candidate.email}</p>
+                <div className="flex items-center space-x-4 mt-2 text-xs text-gray-500">
+                  <span>{candidate.experience} years exp</span>
+                  <span>•</span>
+                  <span>{candidate.source}</span>
+                  <span>•</span>
+                  <span>{formatDate(candidate.applied)}</span>
+                </div>
+              </div>
+            </div>
+            
+            {screening && (
+              <div className="text-right">
+                <div className={`text-lg font-bold ${
+                  screening.score >= 80 ? 'text-green-600' :
+                  screening.score >= 60 ? 'text-yellow-600' : 'text-red-600'
+                }`}>
+                  {screening.score}
+                </div>
+                <div className="text-xs text-gray-500">AI Score</div>
+              </div>
+            )}
+          </div>
+
+          {/* Skills Tags */}
+          {candidate.skills && candidate.skills.length > 0 && (
+            <div className="flex flex-wrap gap-1 mt-2">
+              {candidate.skills.slice(0, 3).map(skill => (
+                <span key={skill.name} className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded">
+                  {skill.name}
+                </span>
+              ))}
+              {candidate.skills.length > 3 && (
+                <span className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded">
+                  +{candidate.skills.length - 3} more
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* Quick Actions */}
+          <div className="flex space-x-2 mt-3">
+            <button 
+              onClick={onViewPortal}
+              className="px-2 py-1 text-xs border border-gray-300 rounded text-gray-600 hover:bg-gray-50 transition-colors"
+            >
+              <i className="fas fa-eye mr-1"></i>
+              View Portal
+            </button>
+            <button className="px-2 py-1 text-xs border border-gray-300 rounded text-gray-600 hover:bg-gray-50 transition-colors">
+              <i className="fas fa-envelope mr-1"></i>
+              Email
+            </button>
+            <button className="px-2 py-1 text-xs border border-gray-300 rounded text-gray-600 hover:bg-gray-50 transition-colors">
+              <i className="fas fa-notes mr-1"></i>
+              Notes ({candidate.notes.length})
+            </button>
+            <button className="px-2 py-1 text-xs border border-gray-300 rounded text-gray-600 hover:bg-gray-50 transition-colors">
+              <i className="fas fa-file-alt mr-1"></i>
+              Docs ({candidate.documents.length})
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // ========== INTERVIEW MANAGEMENT ==========
+    function InterviewManagement({ data, setData }) {
+      const [showScheduler, setShowScheduler] = useState(false);
+      const [selectedCandidate, setSelectedCandidate] = useState(null);
+
+      const scheduleInterview = (candidateId, interviewData) => {
+        const newInterview = {
+          id: generateId('int_'),
+          candidateId,
+          candidateName: data.candidates.find(c => c.id === candidateId)?.name,
+          jobId: data.candidates.find(c => c.id === candidateId)?.jobId,
+          jobTitle: data.jobs.find(j => j.id === data.candidates.find(c => c.id === candidateId)?.jobId)?.title,
+          ...interviewData,
+          status: 'scheduled'
+        };
+
+        setData(prev => ({
+          ...prev,
+          interviews: [...prev.interviews, newInterview],
+          candidates: prev.candidates.map(c => 
+            c.id === candidateId 
+              ? { 
+                  ...c, 
+                  interviews: [...(c.interviews || []), newInterview],
+                  status: 'interview'
+                } 
+              : c
+          )
+        }));
+
+        setShowScheduler(false);
+        setSelectedCandidate(null);
+      };
+
+      return (
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900">Interview Management</h2>
+              <p className="text-gray-600">Schedule and manage candidate interviews</p>
+            </div>
+            <button 
+              onClick={() => setShowScheduler(true)}
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              <i className="fas fa-plus mr-2"></i>
+              Schedule Interview
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Upcoming Interviews */}
+            <div className="glass-card rounded-xl p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Upcoming Interviews</h3>
+              <div className="space-y-4">
+                {data.interviews
+                  .filter(i => i.status === 'scheduled')
+                  .sort((a, b) => new Date(a.date) - new Date(b.date))
+                  .map(interview => (
+                    <div key={interview.id} className="border border-gray-200 rounded-lg p-4">
+                      <div className="flex justify-between items-start mb-2">
+                        <div>
+                          <h4 className="font-semibold">{interview.candidateName}</h4>
+                          <p className="text-gray-600 text-sm">{interview.jobTitle}</p>
+                        </div>
+                        <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">
+                          {interview.type}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center text-sm text-gray-500">
+                        <span>{formatDate(interview.date)}</span>
+                        <span>{interview.duration} minutes</span>
+                      </div>
+                      <div className="flex space-x-2 mt-3">
+                        <button className="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700">
+                          Join
+                        </button>
+                        <button className="px-3 py-1 border border-gray-300 text-sm rounded hover:bg-gray-50">
+                          Reschedule
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+
+            {/* Recent Interview Feedback */}
+            <div className="glass-card rounded-xl p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Recent Feedback</h3>
+              <div className="space-y-4">
+                {data.interviews
+                  .filter(i => i.status === 'completed' && i.feedback)
+                  .slice(0, 3)
+                  .map(interview => (
+                    <div key={interview.id} className="border border-gray-200 rounded-lg p-4">
+                      <div className="flex justify-between items-start mb-2">
+                        <div>
+                          <h4 className="font-semibold">{interview.candidateName}</h4>
+                          <p className="text-gray-600 text-sm">{interview.jobTitle}</p>
+                        </div>
+                        {interview.rating && (
+                          <div className="flex items-center">
+                            {[...Array(5)].map((_, i) => (
+                              <i 
+                                key={i}
+                                className={`fas fa-star ${i < Math.floor(interview.rating) ? 'text-yellow-400' : 'text-gray-300'}`}
+                              ></i>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <p className="text-sm text-gray-600 line-clamp-2">{interview.feedback}</p>
+                      <button className="text-blue-600 text-sm mt-2 hover:text-blue-800">
+                        View Details
+                      </button>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Interview Scheduler Modal */}
+          {showScheduler && (
+            <InterviewScheduler
+              candidates={data.candidates.filter(c => c.status === 'screening' || c.status === 'interview')}
+              onSchedule={scheduleInterview}
+              onClose={() => {
+                setShowScheduler(false);
+                setSelectedCandidate(null);
+              }}
+            />
+          )}
+        </div>
+      );
+    }
+
+    // ========== INTERVIEW SCHEDULER ==========
+    function InterviewScheduler({ candidates, onSchedule, onClose }) {
+      const [selectedCandidate, setSelectedCandidate] = useState('');
+      const [interviewType, setInterviewType] = useState('technical');
+      const [interviewDate, setInterviewDate] = useState('');
+      const [interviewTime, setInterviewTime] = useState('');
+      const [duration, setDuration] = useState(45);
+      const [interviewer, setInterviewer] = useState('');
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!selectedCandidate) return;
+
+        onSchedule(selectedCandidate, {
+          type: interviewType,
+          date: `${interviewDate}T${interviewTime}`,
+          duration,
+          interviewer
+        });
+      };
+
+      return (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl w-full max-w-2xl">
+            <div className="p-6 border-b">
+              <div className="flex justify-between items-center">
+                <h3 className="text-lg font-semibold text-gray-900">Schedule Interview</h3>
+                <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
+                  <i className="fas fa-times"></i>
+                </button>
+              </div>
+            </div>
+
+            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Candidate</label>
+                <select
+                  value={selectedCandidate}
+                  onChange={(e) => setSelectedCandidate(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  required
+                >
+                  <option value="">Select a candidate</option>
+                  {candidates.map(candidate => (
+                    <option key={candidate.id} value={candidate.id}>
+                      {candidate.name} - {candidate.email}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Interview Type</label>
+                  <select
+                    value={interviewType}
+                    onChange={(e) => setInterviewType(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  >
+                    <option value="technical">Technical Interview</option>
+                    <option value="behavioral">Behavioral Interview</option>
+                    <option value="system_design">System Design</option>
+                    <option value="cultural_fit">Cultural Fit</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Duration (minutes)</label>
+                  <select
+                    value={duration}
+                    onChange={(e) => setDuration(parseInt(e.target.value))}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  >
+                    <option value="30">30 minutes</option>
+                    <option value="45">45 minutes</option>
+                    <option value="60">60 minutes</option>
+                    <option value="90">90 minutes</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                  <input
+                    type="date"
+                    value={interviewDate}
+                    onChange={(e) => setInterviewDate(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Time</label>
+                  <input
+                    type="time"
+                    value={interviewTime}
+                    onChange={(e) => setInterviewTime(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Interviewer</label>
+                <input
+                  type="text"
+                  value={interviewer}
+                  onChange={(e) => setInterviewer(e.target.value)}
+                  placeholder="Enter interviewer name"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  required
+                />
+              </div>
+
+              <div className="flex justify-end space-x-3 pt-4">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  Schedule Interview
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    // ========== ANALYTICS VIEW ==========
+    function AnalyticsView({ analytics, data }) {
+      const chartRef = useRef(null);
+      const [timeRange, setTimeRange] = useState('30d');
+
+      useEffect(() => {
+        if (chartRef.current) {
+          const ctx = chartRef.current.getContext('2d');
+          
+          // Sample chart data - in a real app, this would come from your analytics data
+          new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: data.settings.pipelineStages.map(stage => stage.name),
+              datasets: [{
+                label: 'Candidates',
+                data: data.settings.pipelineStages.map(stage => analytics.stageDistribution[stage.id]),
+                backgroundColor: [
+                  'rgba(59, 130, 246, 0.7)',
+                  'rgba(16, 185, 129, 0.7)',
+                  'rgba(245, 158, 11, 0.7)',
+                  'rgba(139, 92, 246, 0.7)',
+                  'rgba(34, 197, 94, 0.7)'
+                ],
+                borderColor: [
+                  'rgb(59, 130, 246)',
+                  'rgb(16, 185, 129)',
+                  'rgb(245, 158, 11)',
+                  'rgb(139, 92, 246)',
+                  'rgb(34, 197, 94)'
+                ],
+                borderWidth: 1
+              }]
+            },
+            options: {
+              responsive: true,
+              plugins: {
+                legend: {
+                  display: false
+                },
+                title: {
+                  display: true,
+                  text: 'Candidate Pipeline Distribution'
+                }
+              },
+              scales: {
+                y: {
+                  beginAtZero: true
+                }
+              }
+            }
+          });
+        }
+      }, [analytics, data]);
+
+      return (
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900">Analytics Dashboard</h2>
+              <p className="text-gray-600">Comprehensive hiring metrics and insights</p>
+            </div>
+            <div className="flex space-x-3">
+              <select
+                value={timeRange}
+                onChange={(e) => setTimeRange(e.target.value)}
+                className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              >
+                <option value="7d">Last 7 days</option>
+                <option value="30d">Last 30 days</option>
+                <option value="90d">Last 90 days</option>
+                <option value="1y">Last year</option>
+              </select>
+              <button className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                Export Report
+              </button>
+              <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                Refresh Data
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="glass-card rounded-xl p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Hiring Funnel</h3>
+              <div className="space-y-4">
+                {[
+                  { stage: 'Sourced', count: analytics.totalCandidates, percentage: 100 },
+                  { stage: 'Applied', count: data.candidates.filter(c => c.status === 'applied').length, percentage: 80 },
+                  { stage: 'Screening', count: data.candidates.filter(c => c.status === 'screening').length, percentage: 60 },
+                  { stage: 'Interview', count: data.candidates.filter(c => c.status === 'interview').length, percentage: 30 },
+                  { stage: 'Offer', count: data.candidates.filter(c => c.status === 'offer').length, percentage: 15 },
+                  { stage: 'Hired', count: data.candidates.filter(c => c.status === 'hired').length, percentage: 10 }
+                ].map((item, index) => (
+                  <div key={item.stage} className="flex items-center justify-between">
+                    <span className="font-medium text-gray-700">{item.stage}</span>
+                    <div className="flex items-center space-x-3">
+                      <div className="w-32 bg-gray-200 rounded-full h-2">
+                        <div 
+                          className="bg-blue-600 h-2 rounded-full progress-bar"
+                          style={{ width: `${item.percentage}%` }}
+                        ></div>
+                      </div>
+                      <span className="font-bold w-8 text-right">{item.count}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="glass-card rounded-xl p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Performance Metrics</h3>
+              <div className="space-y-4">
+                <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                  <span>Time to Fill</span>
+                  <span className="font-bold">{analytics.timeToFill} days</span>
+                </div>
+                <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                  <span>Cost per Hire</span>
+                  <span className="font-bold">$4,250</span>
+                </div>
+                <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                  <span>Quality of Hire</span>
+                  <span className="font-bold">87%</span>
+                </div>
+                <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                  <span>Candidate Satisfaction</span>
+                  <span className="font-bold">4.2/5</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="glass-card rounded-xl p-6 lg:col-span-2">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Pipeline Analytics</h3>
+              <div className="h-64">
+                <canvas ref={chartRef}></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ========== REPORTS VIEW ==========
+    function ReportsView({ data }) {
+      return (
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900">Reports</h2>
+              <p className="text-gray-600">Generate and export hiring reports</p>
+            </div>
+            <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+              <i className="fas fa-plus mr-2"></i>
+              New Report
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[
+              { title: 'EEO Report', description: 'Equal Employment Opportunity compliance', icon: 'balance-scale' },
+              { title: 'Time to Hire', description: 'Average hiring timeline analysis', icon: 'clock' },
+              { title: 'Source Effectiveness', description: 'Candidate source performance', icon: 'chart-line' },
+              { title: 'Diversity Metrics', description: 'Workforce diversity analysis', icon: 'users' },
+              { title: 'Cost Analysis', description: 'Hiring cost breakdown', icon: 'dollar-sign' },
+              { title: 'Custom Report', description: 'Create custom report', icon: 'file-alt' }
+            ].map(report => (
+              <div key={report.title} className="glass-card rounded-xl p-6 hover:shadow-md transition-shadow cursor-pointer">
+                <div className="flex items-center space-x-3 mb-4">
+                  <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <i className={`fas fa-${report.icon} text-blue-600`}></i>
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-gray-900">{report.title}</h3>
+                    <p className="text-gray-600 text-sm">{report.description}</p>
+                  </div>
+                </div>
+                <button className="w-full mt-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                  Generate Report
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ========== SETTINGS VIEW ==========
+    function SettingsView({ data, setData }) {
+      const [activeSection, setActiveSection] = useState('general');
+      
+      const updateSettings = (newSettings) => {
+        setData(prev => ({
+          ...prev,
+          settings: { ...prev.settings, ...newSettings }
+        }));
+      };
+
+      return (
+        <div className="space-y-6">
+          <div className="flex justify-between items-center">
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900">Settings</h2>
+              <p className="text-gray-600">Configure your recruitment platform</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            {/* Settings Navigation */}
+            <div className="lg:col-span-1">
+              <div className="glass-card rounded-xl p-4">
+                <nav className="space-y-2">
+                  {[
+                    { id: 'general', label: 'General', icon: 'cog' },
+                    { id: 'branding', label: 'Branding', icon: 'palette' },
+                    { id: 'pipeline', label: 'Pipeline', icon: 'project-diagram' },
+                    { id: 'integrations', label: 'Integrations', icon: 'plug' },
+                    { id: 'users', label: 'Users & Permissions', icon: 'users' },
+                    { id: 'email', label: 'Email Templates', icon: 'envelope' }
+                  ].map(item => (
+                    <button
+                      key={item.id}
+                      onClick={() => setActiveSection(item.id)}
+                      className={`w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-left transition-colors ${
+                        activeSection === item.id 
+                          ? 'bg-blue-100 text-blue-700' 
+                          : 'text-gray-600 hover:bg-gray-100'
+                      }`}
+                    >
+                      <i className={`fas fa-${item.icon} w-5`}></i>
+                      <span>{item.label}</span>
+                    </button>
+                  ))}
+                </nav>
+              </div>
+            </div>
+
+            {/* Settings Content */}
+            <div className="lg:col-span-3">
+              <div className="glass-card rounded-xl p-6">
+                {activeSection === 'general' && (
+                  <div className="space-y-6">
+                    <h3 className="text-lg font-semibold text-gray-900">General Settings</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Company Name</label>
+                        <input
+                          type="text"
+                          value={data.settings.companyName}
+                          onChange={(e) => updateSettings({ companyName: e.target.value })}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Default Time Zone</label>
+                        <select className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                          <option>UTC-8 (Pacific Time)</option>
+                          <option>UTC-5 (Eastern Time)</option>
+                          <option>UTC+0 (GMT)</option>
+                          <option>UTC+1 (Central European Time)</option>
+                        </select>
+                      </div>
+                    </div>
+                    
+                    <div className="border-t pt-6">
+                      <h4 className="font-medium text-gray-900 mb-4">AI Features</h4>
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="font-medium">Resume Screening</p>
+                            <p className="text-sm text-gray-600">Automatically parse and score resumes</p>
+                          </div>
+                          <label className="relative inline-flex items-center cursor-pointer">
+                            <input 
+                              type="checkbox" 
+                              checked={data.settings.aiFeatures.resumeScreening}
+                              onChange={(e) => updateSettings({
+                                aiFeatures: {
+                                  ...data.settings.aiFeatures,
+                                  resumeScreening: e.target.checked
+                                }
+                              })}
+                              className="sr-only peer" 
+                            />
+                            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                          </label>
+                        </div>
+                        
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="font-medium">Candidate Scoring</p>
+                            <p className="text-sm text-gray-600">AI-powered candidate evaluation</p>
+                          </div>
+                          <label className="relative inline-flex items-center cursor-pointer">
+                            <input 
+                              type="checkbox" 
+                              checked={data.settings.aiFeatures.candidateScoring}
+                              onChange={(e) => updateSettings({
+                                aiFeatures: {
+                                  ...data.settings.aiFeatures,
+                                  candidateScoring: e.target.checked
+                                }
+                              })}
+                              className="sr-only peer" 
+                            />
+                            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {activeSection === 'branding' && (
+                  <div className="space-y-6">
+                    <h3 className="text-lg font-semibold text-gray-900">Branding & White-labeling</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Primary Color</label>
+                        <div className="flex items-center space-x-3">
+                          <input
+                            type="color"
+                            value={data.settings.branding.primaryColor}
+                            onChange={(e) => updateSettings({
+                              branding: {
+                                ...data.settings.branding,
+                                primaryColor: e.target.value
+                              }
+                            })}
+                            className="w-12 h-12 rounded cursor-pointer"
+                          />
+                          <input
+                            type="text"
+                            value={data.settings.branding.primaryColor}
+                            onChange={(e) => updateSettings({
+                              branding: {
+                                ...data.settings.branding,
+                                primaryColor: e.target.value
+                              }
+                            })}
+                            className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">Company Logo</label>
+                        <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                          <i className="fas fa-image text-3xl text-gray-400 mb-2"></i>
+                          <p className="text-gray-600 mb-2">Upload your company logo</p>
+                          <button className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                            Choose File
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">Favicon</label>
+                      <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                        <i className="fas fa-icons text-3xl text-gray-400 mb-2"></i>
+                        <p className="text-gray-600 mb-2">Upload your favicon (16x16 or 32x32 pixels)</p>
+                        <button className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                          Choose File
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {activeSection === 'pipeline' && (
+                  <div className="space-y-6">
+                    <h3 className="text-lg font-semibold text-gray-900">Pipeline Stages</h3>
+                    <p className="text-gray-600">Customize your hiring pipeline stages</p>
+                    
+                    <div className="space-y-4">
+                      {data.settings.pipelineStages.map((stage, index) => (
+                        <div key={stage.id} className="flex items-center space-x-4 p-4 border border-gray-200 rounded-lg">
+                          <div className="flex-1">
+                            <input
+                              type="text"
+                              value={stage.name}
+                              onChange={(e) => {
+                                const updatedStages = [...data.settings.pipelineStages];
+                                updatedStages[index].name = e.target.value;
+                                updateSettings({ pipelineStages: updatedStages });
+                              }}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            />
+                          </div>
+                          <div>
+                            <input
+                              type="color"
+                              value={stage.color === 'gray' ? '#6b7280' : 
+                                    stage.color === 'blue' ? '#3b82f6' :
+                                    stage.color === 'yellow' ? '#f59e0b' :
+                                    stage.color === 'purple' ? '#8b5cf6' : '#10b981'}
+                              onChange={(e) => {
+                                // This is a simplified implementation
+                                // In a real app, you'd map color values to names
+                                const updatedStages = [...data.settings.pipelineStages];
+                                updatedStages[index].color = e.target.value;
+                                updateSettings({ pipelineStages: updatedStages });
+                              }}
+                              className="w-10 h-10 rounded cursor-pointer"
+                            />
+                          </div>
+                          <button 
+                            onClick={() => {
+                              const updatedStages = data.settings.pipelineStages.filter((_, i) => i !== index);
+                              updateSettings({ pipelineStages: updatedStages });
+                            }}
+                            className="text-red-600 hover:text-red-800"
+                          >
+                            <i className="fas fa-trash"></i>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    
+                    <button 
+                      onClick={() => {
+                        const newStage = {
+                          id: `stage_${Date.now()}`,
+                          name: 'New Stage',
+                          color: 'gray'
+                        };
+                        updateSettings({ 
+                          pipelineStages: [...data.settings.pipelineStages, newStage] 
+                        });
+                      }}
+                      className="flex items-center space-x-2 text-blue-600 hover:text-blue-800"
+                    >
+                      <i className="fas fa-plus"></i>
+                      <span>Add New Stage</span>
+                    </button>
+                  </div>
+                )}
+
+                {activeSection === 'integrations' && (
+                  <div className="space-y-6">
+                    <h3 className="text-lg font-semibold text-gray-900">Integrations</h3>
+                    
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
+                        <div className="flex items-center space-x-4">
+                          <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+                            <i className="fab fa-google text-red-600 text-xl"></i>
+                          </div>
+                          <div>
+                            <p className="font-medium">Google Calendar</p>
+                            <p className="text-sm text-gray-600">Sync interviews with Google Calendar</p>
+                          </div>
+                        </div>
+                        <label className="relative inline-flex items-center cursor-pointer">
+                          <input 
+                            type="checkbox" 
+                            checked={data.settings.calendarIntegration.enabled}
+                            onChange={(e) => updateSettings({
+                              calendarIntegration: {
+                                ...data.settings.calendarIntegration,
+                                enabled: e.target.checked
+                              }
+                            })}
+                            className="sr-only peer" 
+                          />
+                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                        </label>
+                      </div>
+                      
+                      <div className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
+                        <div className="flex items-center space-x-4">
+                          <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <i className="fas fa-envelope text-blue-600 text-xl"></i>
+                          </div>
+                          <div>
+                            <p className="font-medium">Email Service</p>
+                            <p className="text-sm text-gray-600">Send emails through your SMTP server</p>
+                          </div>
+                        </div>
+                        <label className="relative inline-flex items-center cursor-pointer">
+                          <input 
+                            type="checkbox" 
+                            checked={data.settings.emailIntegration.enabled}
+                            onChange={(e) => updateSettings({
+                              emailIntegration: {
+                                ...data.settings.emailIntegration,
+                                enabled: e.target.checked
+                              }
+                            })}
+                            className="sr-only peer" 
+                          />
+                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ========== EMAIL COMPOSER ==========
+    function EmailComposer({ candidates, templates, onSend, onClose }) {
+      const [selectedTemplate, setSelectedTemplate] = useState(templates[0]?.id);
+      const [subject, setSubject] = useState(templates[0]?.subject || '');
+      const [body, setBody] = useState(templates[0]?.body || '');
+
+      useEffect(() => {
+        if (selectedTemplate) {
+          const template = templates.find(t => t.id === selectedTemplate);
+          if (template) {
+            setSubject(template.subject);
+            setBody(template.body);
+          }
+        }
+      }, [selectedTemplate, templates]);
+
+      return (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl w-full max-w-2xl max-h-[90vh] overflow-hidden">
+            <div className="p-6 border-b">
+              <div className="flex justify-between items-center">
+                <h3 className="text-lg font-semibold text-gray-900">Send Bulk Email</h3>
+                <button onClick={onClose} className="text-gray-500 hover:text-gray-700 transition-colors">
+                  <i className="fas fa-times"></i>
+                </button>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Recipients</label>
+                <div className="p-3 bg-gray-50 rounded-lg">
+                  <p className="text-sm text-gray-600">
+                    Sending to {candidates.length} candidates
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {candidates.slice(0, 5).map(candidate => (
+                      <span key={candidate.id} className="px-2 py-1 bg-white border border-gray-200 rounded text-xs">
+                        {candidate.name}
+                      </span>
+                    ))}
+                    {candidates.length > 5 && (
+                      <span className="px-2 py-1 bg-white border border-gray-200 rounded text-xs">
+                        +{candidates.length - 5} more
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Template</label>
+                <select
+                  value={selectedTemplate}
+                  onChange={(e) => setSelectedTemplate(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                >
+                  {templates.map(template => (
+                    <option key={template.id} value={template.id}>{template.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Subject</label>
+                <input
+                  type="text"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  placeholder="Email subject..."
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Message</label>
+                <textarea
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  rows="8"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
+                  placeholder="Email body..."
+                />
+              </div>
+
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                <div className="flex">
+                  <i className="fas fa-exclamation-triangle text-yellow-500 mt-0.5 mr-3"></i>
+                  <div>
+                    <p className="text-yellow-800 font-medium">Template Variables</p>
+                    <p className="text-yellow-700 text-sm mt-1">
+                      Use variables like {'{{candidate_name}}'}, {'{{job_title}}'}, {'{{company_name}}'} in your template.
+                      These will be automatically replaced with actual values.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t p-6 bg-gray-50">
+              <div className="flex justify-end space-x-3">
+                <button
+                  onClick={onClose}
+                  className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => onSend(selectedTemplate, subject, body)}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  Send to {candidates.length} Candidates
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ========== RENDER THE APP ==========
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
